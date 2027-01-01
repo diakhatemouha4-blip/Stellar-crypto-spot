@@ -10,7 +10,7 @@ class MarketScanner:
         for item in info.get("symbols", []):
             if (item.get("status") == "TRADING"
                 and item.get("quoteAsset") == quote_asset
-                and item.get("isSpotTradingAllowed") is True):
+                and "SPOT" in item.get("permissions", ["SPOT"])):
                 allowed.add(item["symbol"])
         tickers = self.client.ticker_24h()
         ranked = []
