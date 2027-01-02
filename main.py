@@ -13,6 +13,7 @@ from config import (
 from risk_manager import RiskManager
 from scanner import MarketScanner
 from paper_engine import PaperEngine
+from state_store import StateStore
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -37,13 +38,27 @@ def main():
         max_trade_budget=MAX_TRADE_BUDGET_USDT,
     )
 
+    store = StateStore()
+    if store.restore(paper, risk):
+        log.info("État PAPER restauré depuis %s", store.path)
+    else:
+        store.save(paper, risk)
+        log.info("Nouvel état PAPER créé dans %s", store.path)
+    if paper.position:
+        log.info("POSITION REPRISE %s | quantité=%.8f | entrée=%.8f | stop=%.8f",
+                 paper.position["symbol"], paper.position["quantity"],
+                 paper.position["entry_price"], paper.position["stop_price"])
+    closed_count, gains, losses = store.summary()
+    log.info("Historique: %s transactions fermées | gains=%.4f USDT | pertes=%.4f USDT",
+             closed_count, gains, losses)
+
     approved = set(APPROVED_SYMBOLS)
     log.info("STELLAR CRYPTO SPOT V1 démarré | MODE=PAPER | LIVE_TRADING_ENABLED=false")
     log.info("Univers: paires %s | analyse approfondie des %s plus liquides",
              QUOTE_ASSET, TOP_LIQUID_PAIRS)
     log.info("Whitelist approuvée: %s", sorted(approved) if approved else "VIDE — aucune transaction simulée")
     log.info("Capital papier: %.2f USDT | frais simulés par côté: %.3f%%",
-             PAPER_START_USDT, PAPER_FEE_RATE * 100)
+             paper.starting_cash, PAPER_FEE_RATE * 100)
 
     while True:
         started = time.time()
@@ -72,6 +87,7 @@ def main():
                 if closed:
                     result = closed["pnl_pct"]
                     risk.register_trade(closed["net_pnl"])
+                    store.record("CLOSE", closed)
                     log.info("POSITION PAPIER FERMÉE %s | PnL net=%.4f USDT (%.3f%%) | raison=%s",
                              symbol, closed["net_pnl"], result, closed["reason"])
 
@@ -83,11 +99,15 @@ def main():
                     if best["signal"] == "BUY":
                         opened = paper.try_open(best)
                         if opened:
+                            store.record("OPEN", opened)
                             log.info("POSITION PAPIER OUVERTE %s | quantité=%.8f | entrée=%.8f | stop=%.8f",
                                      opened["symbol"], opened["quantity"],
                                      opened["entry_price"], opened["stop_price"])
             elif not risk.trading_allowed():
                 log.warning("Protection activée: nouvelles entrées suspendues.")
+
+            # Aussi à chaque cycle : le stop suiveur monte sans transaction.
+            store.save(paper, risk)
 
             log.info("État papier: cash=%.4f USDT | equity=%.4f USDT | position=%s | pertes consécutives=%s",
                      paper.cash, paper.equity, paper.position["symbol"] if paper.position else "aucune",

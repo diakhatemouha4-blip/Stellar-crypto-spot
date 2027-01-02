@@ -24,7 +24,8 @@ Stellar Crypto Spot est un prototype de scanner et de simulation pour Binance Sp
 - Whitelist vide: aucune transaction papier n'est ouverte. Les candidats sont seulement affichés.
 - Le score 80, les indicateurs et les multiplicateurs ATR sont des paramètres initiaux à tester, pas une preuve de rentabilité.
 - Le moteur PAPER est un prototype: pas de carnet d'ordres, de remplissages partiels, ni de simulation tick par tick.
-- L'état de la position n'est pas persistant après redémarrage Railway dans cette V1.
+- L'état PAPER (solde, position, historique, compteurs de risque) est sauvegardé dans `paper_state.db` sur le volume Railway. Sans volume, le programme refuse de démarrer sur Railway.
+- Au redémarrage, la position reprend avec son dernier stop sauvegardé, comparé au prix actuel. Les mouvements de prix pendant l'arrêt ne sont pas rejoués.
 - Le seuil de 5.50 USDT est un garde-fou de simulation, pas une validation universelle des filtres de chaque paire.
 - Les frais configurés sont une hypothèse de simulation (0,10 % par côté par défaut), pas le tarif réel du compte.
 
