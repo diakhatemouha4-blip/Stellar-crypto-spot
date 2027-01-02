@@ -81,6 +81,8 @@ class PaperEngine:
         result = {
             "symbol": p["symbol"], "net_pnl": net,
             "pnl_pct": pnl_pct, "reason": reason,
+            "quantity": p["quantity"], "entry_price": p["entry_price"],
+            "exit_price": fill, "entry_fee": p["entry_fee"], "exit_fee": exit_fee,
         }
         self.position = None
         self.last_closed = result
